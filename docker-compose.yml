@@ -1,0 +1,81 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: ai-mm-postgres
+    environment:
+      POSTGRES_DB: aimultimodel
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  milvus-etcd:
+    image: quay.io/coreos/etcd:v3.5.18
+    container_name: ai-mm-etcd
+    environment:
+      ETCD_AUTO_COMPACTION_MODE: revision
+      ETCD_AUTO_COMPACTION_RETENTION: "1000"
+      ETCD_QUOTA_BACKEND_BYTES: "4294967296"
+      ETCD_SNAPSHOT_COUNT: "50000"
+    command: etcd -advertise-client-urls=http://127.0.0.1:2379 -listen-client-urls http://0.0.0.0:2379 --data-dir /etcd
+
+  milvus-minio:
+    image: minio/minio:RELEASE.2024-12-18T13-15-44Z
+    container_name: ai-mm-minio
+    environment:
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+    command: minio server /minio_data
+    ports:
+      - "9000:9000"
+
+  milvus-standalone:
+    image: milvusdb/milvus:v2.5.4
+    container_name: ai-mm-milvus
+    command: ["milvus", "run", "standalone"]
+    environment:
+      ETCD_ENDPOINTS: milvus-etcd:2379
+      MINIO_ADDRESS: milvus-minio:9000
+    volumes:
+      - milvusdata:/var/lib/milvus
+    ports:
+      - "19530:19530"
+      - "9091:9091"
+    depends_on:
+      - milvus-etcd
+      - milvus-minio
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ai-mm-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollamadata:/root/.ollama
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    container_name: ai-mm-litellm
+    command: ["--config", "/app/config/litellm-config.yaml", "--port", "4000"]
+    ports:
+      - "4000:4000"
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      DATABASE_URL: postgresql://app:app@postgres:5432/aimultimodel
+      PYTHONPATH: /app/hooks
+      HOOK_BASE_URL: http://host.docker.internal:8081
+    volumes:
+      - ./litellm-config.yaml:/app/config/litellm-config.yaml:ro
+      - ./litellm-hooks:/app/hooks:ro
+    depends_on:
+      - postgres
+      - ollama
+
+volumes:
+  pgdata:
+  milvusdata:
+  ollamadata:

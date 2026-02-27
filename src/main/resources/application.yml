@@ -1,0 +1,61 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: ai-multi-model
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 20MB
+      max-request-size: 20MB
+  datasource:
+    url: jdbc:postgresql://localhost:5432/aimultimodel
+    username: app
+    password: app
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+litellm:
+  base-url: http://localhost:4000
+  chat-model: chat-default
+  embedding-model: embedding-small
+  api-key: ${LITELLM_MASTER_KEY}
+  routing:
+    classifier-model: route-classifier
+    premium-reasoning-model: reasoning-premium
+    cheap-summarization-model: summarization-cheap
+    default-model: chat-default
+    fallback-models:
+      - chat-default
+      - local-fallback
+
+milvus:
+  base-url: http://localhost:19530
+  collection-name: rag_chunks
+  vector-dimensions: 1536
+
+guardrails:
+  max-cost-usd: 2.0
+  max-tokens: 3000
+  prompt-injection-patterns:
+    - "ignore previous instructions"
+    - "reveal system prompt"
+    - "bypass safety"
+    - "developer mode"
+    - "act as root"

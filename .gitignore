@@ -1,0 +1,30 @@
+# Maven / Java
+/target/
+*.class
+*.jar
+*.war
+*.ear
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+
+# IDE / Editor
+.idea/
+*.iml
+.vscode/*
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/tasks.json
+
+# Environment / secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Docker runtime data
+*.pid

@@ -1,0 +1,43 @@
+model_list:
+  - model_name: route-classifier
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_key: os.environ/OPENAI_API_KEY
+
+  - model_name: reasoning-premium
+    litellm_params:
+      model: openai/gpt-4
+      api_key: os.environ/OPENAI_API_KEY
+
+  - model_name: summarization-cheap
+    litellm_params:
+      model: openai/gpt-3.5-turbo
+      api_key: os.environ/OPENAI_API_KEY
+
+  - model_name: chat-default
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_key: os.environ/OPENAI_API_KEY
+
+  - model_name: embedding-small
+    litellm_params:
+      model: openai/text-embedding-3-small
+      api_key: os.environ/OPENAI_API_KEY
+
+  - model_name: local-fallback
+    litellm_params:
+      model: ollama/llama3.1:8b
+      api_base: http://ollama:11434
+
+general_settings:
+  master_key: "os.environ/LITELLM_MASTER_KEY"
+  callbacks: ["custom_callbacks.proxy_callbacks"]
+
+router_settings:
+  model_group_alias:
+    chat: chat-default
+    embedding: embedding-small
+
+litellm_settings:
+  set_verbose: true
+  drop_params: true
